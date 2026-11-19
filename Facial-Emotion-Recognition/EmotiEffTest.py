@@ -2,7 +2,6 @@ import urllib.request
 import collections
 import cv2
 import numpy as np
-import mediapipe as mp
 from hsemotion_onnx.facial_emotions import HSEmotionRecognizer
 
 # Alphabetical order, matching the 8-class AffectNet models
@@ -14,8 +13,8 @@ NEUTRAL_WEIGHT = 0.7      # <1 makes the emoji less "stuck" on neutral
 PAD = 0.15                # extra margin around the detected face
 
 fer = HSEmotionRecognizer(model_name="enet_b0_8_best_afew")
-detector = mp.solutions.face_detection.FaceDetection(
-    model_selection=0, min_detection_confidence=0.6)
+face_cascade = cv2.CascadeClassifier(
+    cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 
 emojis = {}
 for name in LABELS:
@@ -34,14 +33,15 @@ while True:
     frame = cv2.flip(frame, 1)  # mirror view feels more natural
     h, w = frame.shape[:2]
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
-    result = detector.process(rgb)
+    faces = face_cascade.detectMultiScale(
+        gray, scaleFactor=1.1, minNeighbors=5, minSize=(80, 80))
     label = "no face"
 
-    if result.detections:
-        box = result.detections[0].location_data.relative_bounding_box
-        x, y = int(box.xmin * w), int(box.ymin * h)
-        bw, bh = int(box.width * w), int(box.height * h)
+    if len(faces) > 0:
+        # use the largest face in the frame
+        x, y, bw, bh = max(faces, key=lambda f: f[2] * f[3])
         px, py = int(bw * PAD), int(bh * PAD)
         x1, y1 = max(0, x - px), max(0, y - py)
         x2, y2 = min(w, x + bw + px), min(h, y + bh + py)
