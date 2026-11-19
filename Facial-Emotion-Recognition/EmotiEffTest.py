@@ -16,6 +16,17 @@ fer = HSEmotionRecognizer(model_name="enet_b0_8_best_afew")
 face_cascade = cv2.CascadeClassifier(
     cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 
+emojis_text = {
+    "anger": "😡", 
+    "contempt": "😑", 
+    "disgust": "🥴", 
+    "fear": "🫣",
+    "happiness": "😄", 
+    "neutral": "😶", 
+    "sadness": "😔", 
+    "surprise": "😮"
+}
+
 emojis = {
     "anger": None, 
     "contempt": None, 
@@ -26,16 +37,12 @@ emojis = {
     "sadness": None, 
     "surprise": None
 }
-
-for name in LABELS:
+for name in LABELS: #loads and resizes emoji PNGs
     img = cv2.imread(f"emojis/{name}.png")
     if img is not None:
         emojis[name] = cv2.resize(img, (300, 300))
 
 print(LABELS)
-
-def print_emoji():
-    pass
 
 history = collections.deque(maxlen=SMOOTHING_FRAMES)
 cap = cv2.VideoCapture(0)
@@ -70,7 +77,7 @@ while True:
             avg = np.mean(history, axis=0)
             label = LABELS[int(np.argmax(avg))]
             cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-            cv2.putText(frame, f"{label} {avg.max()/avg.sum():.0%}", (x1, y1 - 10),
+            cv2.putText(frame, f"{label} {avg.max()/avg.sum():.0%} {emojis_text[label]}", (x1, y1 - 10),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     else:
         history.clear()
@@ -78,7 +85,6 @@ while True:
     cv2.imshow("Camera", frame)
     if label in emojis:
         cv2.imshow("Emoji", emojis[label])
-        print_emoji()
 
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
