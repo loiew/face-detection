@@ -38,14 +38,23 @@ emojis = {
     "surprise": None
 }
 for name in LABELS: #loads and resizes emoji PNGs
-    img = cv2.imread(f"emojis/{name}.png")
+    img = cv2.imread(f"emojis/{name}.png", cv2.IMREAD_UNCHANGED)
     if img is not None:
         emojis[name] = cv2.resize(img, (300, 300))
 
 print(LABELS)
 
+#separate BGR color channels and alpha mask (normalized 0.0 - 1.0)
+overlay_bgr = img[:, :, :3]
+alpha_mask = img[:, :, 3] / 255.0
+alpha_inv = 1.0 - alpha_mask
+
+# where the emoji will be placed
+x_offset, y_offset = 300, 100 
+h, w = overlay_bgr.shape[:2]
+
 history = collections.deque(maxlen=SMOOTHING_FRAMES)
-cap = cv2.VideoCapture(0)
+cap = cv2.VideoCapture(0) #webcam
 
 while True:
     ok, frame = cap.read()
@@ -55,6 +64,8 @@ while True:
     h, w = frame.shape[:2]
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    
+    roi = frame[y_offset:y_offset+h, x_offset:x_offset+w]
 
     faces = face_cascade.detectMultiScale(
         gray, scaleFactor=1.1, minNeighbors=5, minSize=(80, 80))
@@ -81,10 +92,17 @@ while True:
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     else:
         history.clear()
+            
+    #blend PNG and ROI across all three color channels
+    for c in range(3):
+        roi[:, :, c] = (alpha_mask * overlay_bgr[:, :, c] +
+                        alpha_inv * roi[:, :, c])
+    
+    frame[y_offset:y_offset+h, x_offset:x_offset+w] = roi
 
     cv2.imshow("Camera", frame)
-    if label in emojis:
-        cv2.imshow("Emoji", emojis[label])
+    # if label in emojis:
+    #     cv2.imshow("Emoji", emojis[label])
 
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
