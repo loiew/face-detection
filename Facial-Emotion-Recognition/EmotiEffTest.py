@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from hsemotion_onnx.facial_emotions import HSEmotionRecognizer
 
-# Alphabetical order, matching the 8-class AffectNet models
+# Alphabetical order, matching the 8-class AffectNet models. 7 class models exclude surprise
 LABELS = ["anger", "contempt", "disgust", "fear",
           "happiness", "neutral", "sadness", "surprise"]
 
@@ -16,12 +16,26 @@ fer = HSEmotionRecognizer(model_name="enet_b0_8_best_afew")
 face_cascade = cv2.CascadeClassifier(
     cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 
-emojis = {}
+emojis = {
+    "anger": None, 
+    "contempt": None, 
+    "disgust": None, 
+    "fear": None,
+    "happiness": None, 
+    "neutral": None, 
+    "sadness": None, 
+    "surprise": None
+}
+
 for name in LABELS:
-    print(name)
-    #img = cv2.imread(f"emojis/{name}.png")
-    # if img is not None:
-    #     emojis[name] = cv2.resize(img, (300, 300))
+    img = cv2.imread(f"emojis/{name}.png")
+    if img is not None:
+        emojis[name] = cv2.resize(img, (300, 300))
+
+print(LABELS)
+
+def print_emoji():
+    pass
 
 history = collections.deque(maxlen=SMOOTHING_FRAMES)
 cap = cv2.VideoCapture(0)
@@ -64,6 +78,7 @@ while True:
     cv2.imshow("Camera", frame)
     if label in emojis:
         cv2.imshow("Emoji", emojis[label])
+        print_emoji()
 
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
