@@ -1,3 +1,4 @@
+import urllib.request
 import collections
 import cv2
 import numpy as np
@@ -18,9 +19,10 @@ detector = mp.solutions.face_detection.FaceDetection(
 
 emojis = {}
 for name in LABELS:
-    img = cv2.imread(f"emojis/{name}.png")
-    if img is not None:
-        emojis[name] = cv2.resize(img, (300, 300))
+    print(name)
+    #img = cv2.imread(f"emojis/{name}.png")
+    # if img is not None:
+    #     emojis[name] = cv2.resize(img, (300, 300))
 
 history = collections.deque(maxlen=SMOOTHING_FRAMES)
 cap = cv2.VideoCapture(0)

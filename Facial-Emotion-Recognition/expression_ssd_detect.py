@@ -183,7 +183,7 @@ def FER_live_cam():
     frame_width = int(cap.get(3))
     frame_height = int(cap.get(4))
     size = (frame_width, frame_height)
-    result = cv2.VideoWriter('output.mov', 
+    result = cv2.VideoWriter('output.mp4', 
                          cv2.VideoWriter_fourcc(*'MJPG'),
                          10, size)
 
